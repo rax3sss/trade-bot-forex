@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>TRADE SIGNALS | Marat Krestov</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #0a0e1a;
+            --bg-secondary: #0d1424;
+            --bg-card: #111a2e;
+            --bg-input: #0a1020;
+            --border-color: #1a2a4a;
+            --text-primary: #ffffff;
+            --text-secondary: #8a9bc0;
+            --text-muted: #4a5a7a;
+            --gradient-start: #1a3a8a;
+            --gradient-end: #2a1a6a;
+            --button-start: #1a4a9a;
+            --button-end: #2a2a7a;
+            --accent-glow: rgba(26, 58, 138, 0.3);
+            --shadow: 0 8px 32px rgba(10, 14, 30, 0.8);
+            --radius: 16px;
+        }
+
+        html, body {
+            height: 100%;
+            background: var(--bg-primary);
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;
+            color: var(--text-primary);
+            overflow-x: hidden;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            padding: 12px;
+            background: radial-gradient(ellipse at 50% 0%, #0d1a3a 0%, var(--bg-primary) 70%);
+        }
+
+        ::-webkit-scrollbar { width: 3px; }
+        ::-webkit-scrollbar-track { background: var(--bg-primary); }
+        ::-webkit-scrollbar-thumb { background: var(--gradient-start); border-radius: 10px; }
+
+        .app {
+            max-width: 440px;
+            width: 100%;
+            padding: 20px 16px 30px;
+        }
+
+        /* HEADER */
+        .header {
+            text-align: center;
+            margin-bottom: 24px;
+            padding: 16px 0 20px;
+            border-bottom: 1px solid var(--border-color);
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: -1px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80px;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--gradient-start), var(--gradient-end), transparent);
+        }
+
+        .header-badge {
+            display: inline-block;
+            font-size: 8px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            border: 1px solid var(--border-color);
+            padding: 4px 14px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+            background: var(--bg-card);
+        }
+
+        .header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, #ffffff 0%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            font-size: 10px;
+            color: var(--text-muted);
+            letter-spacing: 6px;
+            text-transform: uppercase;
+            margin-top: 4px;
+            font-weight: 300;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 9px;
+            color: var(--text-secondary);
+            letter-spacing: 2px;
+            margin-top: 8px;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background: var(--gradient-start);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.3; transform: scale(0.8); }
+        }
+
+        /* LANGUAGE SELECTOR */
+        .lang-selector {
+            display: flex;
+            gap: 6px;
+            justify-content: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .lang-btn {
+            padding: 4px 10px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-family: inherit;
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .lang-btn .flag {
+            font-size: 14px;
+        }
+
+        .lang-btn.active {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: var(--text-primary);
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(26, 58, 138, 0.3);
+        }
+
+        .lang-btn:hover {
+            border-color: var(--gradient-start);
+        }
+
+        .lang-btn:active {
+            transform: scale(0.95);
+        }
+
+        /* STATS */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-bottom: 20px;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            padding: 12px 8px;
+            text-align: center;
+            border: 1px solid var(--border-color);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            opacity: 0.5;
+        }
+
+        .stat-number {
+            font-size: 20px;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .stat-label {
+            font-size: 8px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-top: 2px;
+            font-weight: 600;
+        }
+
+        /* PAIR SELECTOR - DROPDOWN */
+        .pair-selector-wrapper {
+            position: relative;
+            margin-bottom: 16px;
+        }
+
+        .pair-selector-trigger {
+            width: 100%;
+            padding: 16px 20px;
+            background: linear-gradient(135deg, var(--button-start), var(--button-end));
+            border: none;
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(26, 58, 138, 0.4);
+            font-family: inherit;
+        }
+
+        .pair-selector-trigger:active { transform: scale(0.98); }
+        .pair-selector-trigger .arrow { transition: transform 0.3s ease; font-size: 12px; }
+        .pair-selector-trigger .arrow.open { transform: rotate(180deg); }
+        .pair-selector-trigger .selected-pair { display: flex; align-items: center; gap: 10px; }
+        .pair-selector-trigger .pair-icon-small {
+            width: 28px;
+            height: 28px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+        }
+
+        .pair-dropdown {
+            position: absolute;
+            top: calc(100% + 8px);
+            left: 0;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            max-height: 0;
+            overflow: hidden;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            opacity: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+
+        .pair-dropdown.open {
+            max-height: 320px;
+            opacity: 1;
+            overflow-y: auto;
+            padding: 8px;
+        }
+
+        .pair-dropdown .search-wrapper {
+            padding: 8px 8px 12px;
+            position: sticky;
+            top: 0;
+            background: var(--bg-card);
+            z-index: 1;
+        }
+
+        .pair-dropdown .search-input {
+            width: 100%;
+            padding: 10px 14px;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-size: 13px;
+            outline: none;
+            font-family: inherit;
+        }
+
+        .pair-dropdown .search-input:focus { border-color: var(--gradient-start); }
+        .pair-dropdown .search-input::placeholder { color: var(--text-muted); }
+
+        .pair-dropdown .pair-option {
+            padding: 10px 14px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2px;
+        }
+
+        .pair-dropdown .pair-option:hover { background: var(--bg-input); }
+        .pair-dropdown .pair-option.active {
+            background: linear-gradient(135deg, rgba(26, 58, 138, 0.3), rgba(42, 26, 106, 0.3));
+            border: 1px solid var(--gradient-start);
+        }
+        .pair-dropdown .pair-option .pair-name { font-size: 13px; font-weight: 600; }
+        .pair-dropdown .pair-option .pair-status-small {
+            font-size: 9px;
+            padding: 2px 10px;
+            border-radius: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+        .pair-dropdown .pair-option .pair-status-small.free {
+            background: var(--bg-input);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+        }
+        .pair-dropdown .pair-option .pair-status-small.trading {
+            background: var(--gradient-start);
+            color: #fff;
+            animation: pulse 1.5s infinite;
+        }
+
+        /* TIMEFRAME */
+        .timeframe-section { margin-bottom: 16px; }
+        .timeframe-label {
+            font-size: 9px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 8px;
+            display: block;
+            font-weight: 600;
+        }
+        .timeframe-row { display: flex; gap: 6px; }
+        .tf-btn {
+            padding: 8px 12px;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            color: var(--text-muted);
+            font-size: 11px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            flex: 1;
+            text-align: center;
+            font-family: inherit;
+            letter-spacing: 0.5px;
+        }
+        .tf-btn.active {
+            background: linear-gradient(135deg, var(--button-start), var(--button-end));
+            color: var(--text-primary);
+            border-color: transparent;
+            box-shadow: 0 4px 15px rgba(26, 58, 138, 0.3);
+        }
+        .tf-btn:active { transform: scale(0.95); }
+
+        /* SIGNAL CARD */
+        .signal-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius);
+            padding: 24px 20px;
+            margin-bottom: 16px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            min-height: 200px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .signal-card::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at center, var(--accent-glow) 0%, transparent 70%);
+            pointer-events: none;
+        }
+
+        /* ANALYSIS ANIMATION */
+        .analysis-container {
+            width: 100%;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            animation: fadeIn 0.5s ease;
+        }
+        .analysis-container.active { display: flex; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .analysis-title {
+            font-size: 18px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, #ffffff, var(--text-secondary));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .analysis-progress {
+            width: 80%;
+            height: 3px;
+            background: var(--border-color);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .analysis-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--button-start), var(--button-end));
+            border-radius: 10px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 20px rgba(26, 58, 138, 0.5);
+        }
+
+        .analysis-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+            width: 80%;
+        }
+
+        .analysis-step {
+            font-size: 11px;
+            color: var(--text-muted);
+            opacity: 0;
+            transform: translateX(-10px);
+            transition: all 0.4s ease;
+            text-align: center;
+            letter-spacing: 0.5px;
+        }
+
+        .analysis-step.visible {
+            opacity: 1;
+            transform: translateX(0);
+            color: var(--text-secondary);
+        }
+
+        .analysis-step.done { color: var(--text-primary); }
+
+        /* SIGNAL RESULT */
+        .signal-result {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            animation: fadeIn 0.8s ease;
+        }
+        .signal-result.active { display: flex; }
+
+        .signal-pair {
+            font-size: 20px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 2px;
+        }
+
+        .signal-pair small {
+            font-size: 10px;
+            color: var(--text-muted);
+            font-weight: 400;
+            letter-spacing: 2px;
+        }
+
+        .signal-badge {
+            display: inline-block;
+            padding: 10px 32px;
+            border-radius: 30px;
+            font-size: 16px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin: 10px 0 6px;
+            transition: all 0.5s ease;
+        }
+
+        .signal-badge.buy {
+            background: linear-gradient(135deg, #00d4aa, #00a88a);
+            color: #fff;
+            box-shadow: 0 0 40px rgba(0, 212, 170, 0.3);
+        }
+
+        .signal-badge.sell {
+            background: linear-gradient(135deg, #ff4757, #cc2233);
+            color: #fff;
+            box-shadow: 0 0 40px rgba(255, 71, 87, 0.3);
+        }
+
+        .signal-direction {
+            font-size: 44px;
+            margin: 2px 0;
+            transition: all 0.5s ease;
+        }
+
+        .signal-timer {
+            font-size: 26px;
+            font-weight: 300;
+            letter-spacing: 4px;
+            color: var(--text-secondary);
+            padding: 6px 0;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .signal-details {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-top: 14px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-color);
+            width: 100%;
+        }
+
+        .signal-detail-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .signal-detail-item .label {
+            font-size: 8px;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+        }
+
+        .signal-detail-item .value {
+            font-size: 14px;
+            font-weight: 700;
+            margin-top: 3px;
+            letter-spacing: 0.5px;
+        }
+
+        .signal-detail-item .value.buy { color: #00d4aa; }
+        .signal-detail-item .value.sell { color: #ff4757; }
+
+        /* WAITING STATE */
+        .signal-waiting {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .signal-waiting .waiting-icon { font-size: 28px; opacity: 0.4; }
+        .signal-waiting .waiting-text {
+            font-size: 13px;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+        }
+
+        /* BUTTON */
+        .btn-signal {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, var(--button-start), var(--button-end));
+            border: none;
+            border-radius: var(--radius);
+            color: var(--text-primary);
+            font-size: 14px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            font-family: inherit;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 20px rgba(26, 58, 138, 0.4);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .btn-signal::after {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 60%);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .btn-signal:active { transform: scale(0.97); }
+        .btn-signal:active::after { opacity: 1; }
+        .btn-signal:disabled {
+            opacity: 0.4;
+            transform: none;
+            cursor: not-allowed;
+        }
+
+        /* CHART */
+        .chart-container {
+            background: var(--bg-card);
+            border-radius: var(--radius);
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            height: 380px;
+            position: relative;
+        }
+
+        .chart-container .chart-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            color: var(--text-muted);
+            gap: 12px;
+        }
+
+        .chart-container .chart-placeholder .spinner {
+            width: 30px;
+            height: 30px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--gradient-start);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { to { transform: rotate(360deg); } }
+        #tv_chart { width: 100%; height: 100%; }
+
+        /* ADAPTIVE */
+        @media (max-width: 480px) {
+            .app { padding: 12px 12px 20px; }
+            .header h1 { font-size: 20px; }
+            .signal-pair { font-size: 17px; }
+            .signal-direction { font-size: 36px; }
+            .signal-badge { font-size: 13px; padding: 8px 20px; }
+            .stats-grid { gap: 6px; }
+            .stat-number { font-size: 17px; }
+            .chart-container { height: 300px; }
+            .signal-card { padding: 18px 14px; min-height: 170px; }
+            .pair-selector-trigger { padding: 14px 16px; font-size: 14px; }
+            .analysis-title { font-size: 15px; }
+            .signal-timer { font-size: 22px; }
+            .lang-btn { font-size: 10px; padding: 3px 8px; }
+            .lang-btn .flag { font-size: 12px; }
+        }
+
+        @media (max-width: 380px) {
+            .chart-container { height: 260px; }
+            .signal-details { grid-template-columns: 1fr 1fr; gap: 8px; }
+            .signal-detail-item:last-child { grid-column: span 2; }
+            .analysis-steps { width: 90%; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app">
+
+        <!-- HEADER -->
+        <div class="header">
+            <span class="header-badge">✦ Premium VIP</span>
+            <h1>Trade Signals</h1>
+            <p>by Marat Krestov</p>
+            <div class="status-indicator">
+                <span class="status-dot"></span>
+                <span id="liveStatus">Live Market Data</span>
+            </div>
+        </div>
+
+        <!-- LANGUAGE SELECTOR -->
+        <div class="lang-selector">
+            <button class="lang-btn active" data-lang="ru" onclick="setLanguage('ru')">
+                <span class="flag">🇷🇺</span> RU
+            </button>
+            <button class="lang-btn" data-lang="uk" onclick="setLanguage('uk')">
+                <span class="flag">🇺🇦</span> UA
+            </button>
+            <button class="lang-btn" data-lang="kz" onclick="setLanguage('kz')">
+                <span class="flag">🇰🇿</span> KZ
+            </button>
+            <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">
+                <span class="flag">🇬🇧</span> EN
+            </button>
+        </div>
+
+        <!-- STATS -->
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-number" id="totalPairs">0</div>
+                <div class="stat-label" id="statPairs">Pairs</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="activeTrades">0</div>
+                <div class="stat-label" id="statActive">Active</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="signalsCount">0</div>
+                <div class="stat-label" id="statSignals">Signals</div>
+            </div>
+        </div>
+
+        <!-- PAIR SELECTOR -->
+        <div class="pair-selector-wrapper">
+            <button class="pair-selector-trigger" id="pairTrigger" onclick="toggleDropdown()">
+                <span class="selected-pair" id="selectedPairDisplay">
+                    <span class="pair-icon-small" id="pairIcon">EUR</span>
+                    <span id="pairNameDisplay">EUR/USD</span>
+                </span>
+                <span class="arrow" id="dropdownArrow">▼</span>
+            </button>
+            <div class="pair-dropdown" id="pairDropdown">
+                <div class="search-wrapper">
+                    <input type="text" class="search-input" id="searchInput" placeholder="🔍 Search pairs..." oninput="filterPairs(this.value)">
+                </div>
+                <div id="pairOptions"></div>
+            </div>
+        </div>
+
+        <!-- TIMEFRAME -->
+        <div class="timeframe-section">
+            <span class="timeframe-label" id="timeframeLabel">⏱ Timeframe</span>
+            <div class="timeframe-row" id="timeframeRow">
+                <button class="tf-btn" data-tf="1m">1m</button>
+                <button class="tf-btn active" data-tf="5m">5m</button>
+                <button class="tf-btn" data-tf="15m">15m</button>
+                <button class="tf-btn" data-tf="30m">30m</button>
+                <button class="tf-btn" data-tf="1h">1h</button>
+            </div>
+        </div>
+
+        <!-- SIGNAL CARD -->
+        <div class="signal-card" id="signalCard">
+            <!-- Analysis Animation -->
+            <div class="analysis-container" id="analysisContainer">
+                <div class="analysis-title" id="analysisTitle">🔍 Market Analysis</div>
+                <div class="analysis-progress">
+                    <div class="analysis-progress-bar" id="progressBar"></div>
+                </div>
+                <div class="analysis-steps">
+                    <div class="analysis-step" id="step1">📊 Technical Analysis</div>
+                    <div class="analysis-step" id="step2">🧩 Pattern Recognition</div>
+                    <div class="analysis-step" id="step3">⚡ Signal Ready</div>
+                </div>
+            </div>
+
+            <!-- Signal Result -->
+            <div class="signal-result" id="signalResult">
+                <div class="signal-pair" id="currentPair">EUR/USD <small>Forex</small></div>
+                <div class="signal-badge buy" id="signalBadge">▲ BUY</div>
+                <div class="signal-direction" id="signalDirection">↗</div>
+                <div class="signal-timer" id="timerDisplay">00:00</div>
+                <div class="signal-details">
+                    <div class="signal-detail-item">
+                        <span class="label" id="detailTF">Timeframe</span>
+                        <span class="value" id="displayTF">5m</span>
+                    </div>
+                    <div class="signal-detail-item">
+                        <span class="label" id="detailAccuracy">Accuracy</span>
+                        <span class="value" id="displayAccuracy">—</span>
+                    </div>
+                    <div class="signal-detail-item">
+                        <span class="label" id="detailTarget">Target</span>
+                        <span class="value" id="displayTime">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Waiting State -->
+            <div class="signal-waiting" id="signalWaiting">
+                <div class="waiting-icon">◈</div>
+                <div class="waiting-text" id="waitingText">Select pair & get signal</div>
+            </div>
+        </div>
+
+        <!-- BUTTON -->
+        <button class="btn-signal" id="getSignalBtn">
+            <span id="btnText">Get Signal</span>
+        </button>
+
+        <!-- CHART -->
+        <div class="chart-container">
+            <div class="chart-placeholder" id="chartPlaceholder">
+                <div class="spinner"></div>
+                <span id="chartLoading">Loading chart...</span>
+            </div>
+            <div id="tv_chart"></div>
+        </div>
+
+    </div>
+
+    <script>
+        // ============================================================
+        // LANGUAGES
+        // ============================================================
+        const LANGUAGES = {
+            'ru': {
+                'header_badge': '✦ Premium VIP',
+                'header_title': 'Trade Signals',
+                'header_sub': 'by Marat Krestov',
+                'live_status': 'Live Market Data',
+                'stat_pairs': 'Пар',
+                'stat_active': 'Активных',
+                'stat_signals': 'Сигналов',
+                'timeframe': '⏱ Таймфрейм',
+                'search_placeholder': '🔍 Поиск пар...',
+                'waiting_text': 'Выберите пару и получите сигнал',
+                'btn_get': 'Получить сигнал',
+                'btn_trading': '◈ Торговля активна',
+                'btn_generating': '◈ Генерация...',
+                'analysis_title': '🔍 Анализ рынка',
+                'step1': '📊 Технический анализ',
+                'step2': '🧩 Распознавание паттерна',
+                'step3': '⚡ Сигнал готов',
+                'detail_tf': 'Таймфрейм',
+                'detail_accuracy': 'Точность',
+                'detail_target': 'Цель',
+                'signal_buy': '▲ КУПИТЬ',
+                'signal_sell': '▼ ПРОДАТЬ',
+                'pair_type': 'Forex',
+                'status_free': 'FREE',
+                'status_live': '● LIVE',
+                'no_pairs': 'Пар не найдено',
+                'chart_loading': 'Загрузка графика...',
+                'chart_error': 'График недоступен',
+                'chart_check': 'Проверьте подключение'
+            },
+            'uk': {
+                'header_badge': '✦ Premium VIP',
+                'header_title': 'Trade Signals',
+                'header_sub': 'by Marat Krestov',
+                'live_status': 'Live Market Data',
+                'stat_pairs': 'Пар',
+                'stat_active': 'Активних',
+                'stat_signals': 'Сигналів',
+                'timeframe': '⏱ Таймфрейм',
+                'search_placeholder': '🔍 Пошук пар...',
+                'waiting_text': 'Виберіть пару та отримайте сигнал',
+                'btn_get': 'Отримати сигнал',
+                'btn_trading': '◈ Торгівля активна',
+                'btn_generating': '◈ Генерація...',
+                'analysis_title': '🔍 Аналіз ринку',
+                'step1': '📊 Технічний аналіз',
+                'step2': '🧩 Розпізнавання патерну',
+                'step3': '⚡ Сигнал готовий',
+                'detail_tf': 'Таймфрейм',
+                'detail_accuracy': 'Точність',
+                'detail_target': 'Мета',
+                'signal_buy': '▲ КУПИТИ',
+                'signal_sell': '▼ ПРОДАТИ',
+                'pair_type': 'Forex',
+                'status_free': 'FREE',
+                'status_live': '● LIVE',
+                'no_pairs': 'Пар не знайдено',
+                'chart_loading': 'Завантаження графіка...',
+                'chart_error': 'Графік недоступний',
+                'chart_check': 'Перевірте підключення'
+            },
+            'kz': {
+                'header_badge': '✦ Premium VIP',
+                'header_title': 'Trade Signals',
+                'header_sub': 'by Marat Krestov',
+                'live_status': 'Нақты нарық деректері',
+                'stat_pairs': 'Жұптар',
+                'stat_active': 'Белсенді',
+                'stat_signals': 'Сигналдар',
+                'timeframe': '⏱ Уақыт аралығы',
+                'search_placeholder': '🔍 Жұптарды іздеу...',
+                'waiting_text': 'Жұпты таңдап, сигнал алыңыз',
+                'btn_get': 'Сигнал алу',
+                'btn_trading': '◈ Сауда белсенді',
+                'btn_generating': '◈ Жасалуда...',
+                'analysis_title': '🔍 Нарықты талдау',
+                'step1': '📊 Техникалық талдау',
+                'step2': '🧩 Үлгіні тану',
+                'step3': '⚡ Сигнал дайын',
+                'detail_tf': 'Уақыт аралығы',
+                'detail_accuracy': 'Дәлдік',
+                'detail_target': 'Мақсат',
+                'signal_buy': '▲ САТЫП АЛУ',
+                'signal_sell': '▼ САТУ',
+                'pair_type': 'Forex',
+                'status_free': 'БОС',
+                'status_live': '● БЕЛСЕНДІ',
+                'no_pairs': 'Жұптар табылмады',
+                'chart_loading': 'График жүктелуде...',
+                'chart_error': 'График қолжетімсіз',
+                'chart_check': 'Қосылымды тексеріңіз'
+            },
+            'en': {
+                'header_badge': '✦ Premium VIP',
+                'header_title': 'Trade Signals',
+                'header_sub': 'by Marat Krestov',
+                'live_status': 'Live Market Data',
+                'stat_pairs': 'Pairs',
+                'stat_active': 'Active',
+                'stat_signals': 'Signals',
+                'timeframe': '⏱ Timeframe',
+                'search_placeholder': '🔍 Search pairs...',
+                'waiting_text': 'Select pair & get signal',
+                'btn_get': 'Get Signal',
+                'btn_trading': '◈ Trading Live',
+                'btn_generating': '◈ Generating...',
+                'analysis_title': '🔍 Market Analysis',
+                'step1': '📊 Technical Analysis',
+                'step2': '🧩 Pattern Recognition',
+                'step3': '⚡ Signal Ready',
+                'detail_tf': 'Timeframe',
+                'detail_accuracy': 'Accuracy',
+                'detail_target': 'Target',
+                'signal_buy': '▲ BUY',
+                'signal_sell': '▼ SELL',
+                'pair_type': 'Forex',
+                'status_free': 'FREE',
+                'status_live': '● LIVE',
+                'no_pairs': 'No pairs found',
+                'chart_loading': 'Loading chart...',
+                'chart_error': 'Chart unavailable',
+                'chart_check': 'Check connection'
+            }
+        };
+
+        // ============================================================
+        // PAIRS
+        // ============================================================
+        const PAIRS = [
+            { id: 'EUR/USD', display: 'EUR/USD' },
+            { id: 'GBP/USD', display: 'GBP/USD' },
+            { id: 'USD/JPY', display: 'USD/JPY' },
+            { id: 'AUD/USD', display: 'AUD/USD' },
+            { id: 'USD/CAD', display: 'USD/CAD' },
+            { id: 'USD/CHF', display: 'USD/CHF' },
+            { id: 'NZD/USD', display: 'NZD/USD' },
+            { id: 'EUR/GBP', display: 'EUR/GBP' },
+            { id: 'EUR/JPY', display: 'EUR/JPY' },
+            { id: 'GBP/JPY', display: 'GBP/JPY' },
+            { id: 'GBP/AUD', display: 'GBP/AUD' },
+            { id: 'EUR/AUD', display: 'EUR/AUD' },
+            { id: 'EUR/CHF', display: 'EUR/CHF' },
+            { id: 'CHF/JPY', display: 'CHF/JPY' },
+            { id: 'AUD/CAD', display: 'AUD/CAD' },
+            { id: 'AUD/CHF', display: 'AUD/CHF' },
+            { id: 'AUD/JPY', display: 'AUD/JPY' },
+            { id: 'CAD/JPY', display: 'CAD/JPY' },
+            { id: 'CAD/CHF', display: 'CAD/CHF' },
+            { id: 'GBP/CHF', display: 'GBP/CHF' },
+            { id: 'NZD/JPY', display: 'NZD/JPY' },
+            { id: 'NZD/CHF', display: 'NZD/CHF' },
+            { id: 'NZD/CAD', display: 'NZD/CAD' },
+            { id: 'USD/SEK', display: 'USD/SEK' },
+            { id: 'USD/NOK', display: 'USD/NOK' },
+            { id: 'USD/DKK', display: 'USD/DKK' },
+            { id: 'USD/SGD', display: 'USD/SGD' },
+            { id: 'USD/HKD', display: 'USD/HKD' },
+            { id: 'USD/MXN', display: 'USD/MXN' }
+        ];
+
+        // ============================================================
+        // STATE
+        // ============================================================
+        let currentLang = 'en';
+        let state = {
+            pair: PAIRS[0],
+            tf: '5m',
+            isDropdownOpen: false,
+            isAnalyzing: false
+        };
+
+        let pairTimers = {};
+        PAIRS.forEach(p => {
+            pairTimers[p.id] = {
+                isWaiting: false,
+                isTradeOpen: false,
+                timerInterval: null,
+                timerSeconds: 0,
+                signal: null,
+                tf: '5m'
+            };
+        });
+
+        let currentFilter = '';
+        let tvWidget = null;
+        let totalSignals = 0;
+
+        // ============================================================
+        // LANGUAGE FUNCTIONS
+        // ============================================================
+        function t(key) {
+            return LANGUAGES[currentLang][key] || key;
+        }
+
+        function setLanguage(lang) {
+            if (!LANGUAGES[lang]) return;
+            currentLang = lang;
+            
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === lang);
+            });
+            
+            updateUI();
+        }
+
+        function updateUI() {
+            document.querySelector('.header-badge').textContent = t('header_badge');
+            document.querySelector('.header h1').textContent = t('header_title');
+            document.querySelector('.header p').textContent = t('header_sub');
+            document.getElementById('liveStatus').textContent = t('live_status');
+            
+            document.getElementById('statPairs').textContent = t('stat_pairs');
+            document.getElementById('statActive').textContent = t('stat_active');
+            document.getElementById('statSignals').textContent = t('stat_signals');
+            
+            document.getElementById('timeframeLabel').textContent = t('timeframe');
+            document.getElementById('searchInput').placeholder = t('search_placeholder');
+            document.getElementById('waitingText').textContent = t('waiting_text');
+            
+            if (!getSignalBtn.disabled) {
+                document.getElementById('btnText').textContent = t('btn_get');
+            }
+            
+            document.getElementById('detailTF').textContent = t('detail_tf');
+            document.getElementById('detailAccuracy').textContent = t('detail_accuracy');
+            document.getElementById('detailTarget').textContent = t('detail_target');
+            
+            document.getElementById('analysisTitle').textContent = t('analysis_title');
+            document.getElementById('step1').textContent = t('step1');
+            document.getElementById('step2').textContent = t('step2');
+            document.getElementById('step3').textContent = t('step3');
+            
+            document.getElementById('chartLoading').textContent = t('chart_loading');
+            
+            updateSignalDisplay();
+            renderPairOptions(currentFilter);
+        }
+
+        // ============================================================
+        // DOM REFS
+        // ============================================================
+        const pairTrigger = document.getElementById('pairTrigger');
+        const pairDropdown = document.getElementById('pairDropdown');
+        const dropdownArrow = document.getElementById('dropdownArrow');
+        const pairOptions = document.getElementById('pairOptions');
+        const searchInput = document.getElementById('searchInput');
+        const selectedPairDisplay = document.getElementById('pairNameDisplay');
+        const pairIcon = document.getElementById('pairIcon');
+        const currentPair = document.getElementById('currentPair');
+        const signalBadge = document.getElementById('signalBadge');
+        const signalDirection = document.getElementById('signalDirection');
+        const timerDisplay = document.getElementById('timerDisplay');
+        const displayTF = document.getElementById('displayTF');
+        const displayAccuracy = document.getElementById('displayAccuracy');
+        const displayTime = document.getElementById('displayTime');
+        const getSignalBtn = document.getElementById('getSignalBtn');
+        const totalPairsEl = document.getElementById('totalPairs');
+        const activeTradesEl = document.getElementById('activeTrades');
+        const signalsCountEl = document.getElementById('signalsCount');
+        const chartPlaceholder = document.getElementById('chartPlaceholder');
+        const analysisContainer = document.getElementById('analysisContainer');
+        const signalResult = document.getElementById('signalResult');
+        const signalWaiting = document.getElementById('signalWaiting');
+        const progressBar = document.getElementById('progressBar');
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+
+        // ============================================================
+        // DROPDOWN
+        // ============================================================
+        function toggleDropdown() {
+            state.isDropdownOpen = !state.isDropdownOpen;
+            pairDropdown.classList.toggle('open', state.isDropdownOpen);
+            dropdownArrow.classList.toggle('open', state.isDropdownOpen);
+        }
+
+        function closeDropdown() {
+            state.isDropdownOpen = false;
+            pairDropdown.classList.remove('open');
+            dropdownArrow.classList.remove('open');
+        }
+
+        // ============================================================
+        // RENDER PAIR OPTIONS
+        // ============================================================
+        function renderPairOptions(filter = '') {
+            const search = filter.toLowerCase().trim();
+            const filtered = PAIRS.filter(p => 
+                p.display.toLowerCase().includes(search) || 
+                p.id.toLowerCase().includes(search)
+            );
+
+            pairOptions.innerHTML = '';
+
+            if (filtered.length === 0) {
+                pairOptions.innerHTML = `
+                    <div style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">
+                        ${t('no_pairs')}
+                    </div>
+                `;
+                return;
+            }
+
+            filtered.forEach(p => {
+                const timer = pairTimers[p.id];
+                const isActive = timer.isTradeOpen;
+                const isSelected = p.id === state.pair.id;
+
+                const div = document.createElement('div');
+                div.className = `pair-option ${isSelected ? 'active' : ''}`;
+                div.innerHTML = `
+                    <span class="pair-name">${p.display}</span>
+                    <span class="pair-status-small ${isActive ? 'trading' : 'free'}">
+                        ${isActive ? t('status_live') : t('status_free')}
+                    </span>
+                `;
+                div.addEventListener('click', () => {
+                    selectPair(p);
+                    closeDropdown();
+                });
+                pairOptions.appendChild(div);
+            });
+        }
+
+        function filterPairs(value) {
+            currentFilter = value;
+            renderPairOptions(value);
+        }
+
+        // ============================================================
+        // SELECT PAIR
+        // ============================================================
+        function selectPair(pair) {
+            state.pair = pair;
+            const timer = pairTimers[pair.id];
+            state.tf = timer.tf || '5m';
+            
+            const base = pair.display.split('/')[0];
+            
+            selectedPairDisplay.textContent = pair.display;
+            pairIcon.textContent = base.substring(0, 3);
+            currentPair.innerHTML = `${pair.display} <small>${t('pair_type')}</small>`;
+            
+            document.querySelectorAll('.tf-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tf === state.tf);
+            });
+            
+            renderPairOptions(currentFilter);
+            updateSignalDisplay();
+            updateChart(pair.id, state.tf);
+            updateStats();
+        }
+
+        // ============================================================
+        // TRADINGVIEW
+        // ============================================================
+        function convertPairToTV(pair) {
+            const [base, quote] = pair.split('/');
+            return `FX:${base}${quote}`;
+        }
+
+        function convertTFtoTV(tf) {
+            const map = { '1m': '1', '5m': '5', '15m': '15', '30m': '30', '1h': '60' };
+            return map[tf] || '5';
+        }
+
+        function initTradingView(symbol, interval) {
+            if (!symbol) return;
+            const tvSymbol = convertPairToTV(symbol);
+            const tvInterval = convertTFtoTV(interval);
+            
+            chartPlaceholder.style.display = 'flex';
+            document.getElementById('chartLoading').textContent = t('chart_loading');
+            
+            try {
+                if (tvWidget) {
+                    tvWidget.remove();
+                    tvWidget = null;
+                }
+
+                tvWidget = new TradingView.widget({
+                    "container_id": "tv_chart",
+                    "width": "100%",
+                    "height": "100%",
+                    "symbol": tvSymbol,
+                    "interval": tvInterval,
+                    "timezone": "Etc/UTC",
+                    "theme": "dark",
+                    "style": "1",
+                    "locale": currentLang,
+                    "toolbar_bg": "#0a0e1a",
+                    "enable_publishing": false,
+                    "allow_symbol_change": false,
+                    "save_image": false,
+                    "hide_side_toolbar": true,
+                    "details": false,
+                    "hotlist": false,
+                    "calendar": false,
+                    "news": false,
+                    "widgetType": "chart",
+                    "backgroundColor": "#0a0e1a",
+                    "gridColor": "#1a2a4a",
+                    "studies": [
+                        "MASimple@tv-basicstudies",
+                        "RSI@tv-basicstudies"
+                    ],
+                    "loading_screen": { "backgroundColor": "#0a0e1a" }
+                });
+
+                setTimeout(() => {
+                    chartPlaceholder.style.display = 'none';
+                }, 2500);
+
+            } catch (e) {
+                console.error('TradingView error:', e);
+                chartPlaceholder.innerHTML = `
+                    <div style="text-align:center;padding:20px;">
+                        <div style="font-size:32px;margin-bottom:8px;">◈</div>
+                        <div style="font-size:13px;color:var(--text-secondary);">${t('chart_error')}</div>
+                        <div style="font-size:10px;color:var(--text-muted);margin-top:4px;">${t('chart_check')}</div>
+                    </div>
+                `;
+                chartPlaceholder.style.display = 'flex';
+            }
+        }
+
+        function updateChart(symbol, interval) {
+            if (!symbol) return;
+            if (tvWidget) {
+                try {
+                    const tvSymbol = convertPairToTV(symbol);
+                    const tvInterval = convertTFtoTV(interval);
+                    chartPlaceholder.style.display = 'flex';
+                    document.getElementById('chartLoading').textContent = t('chart_loading');
+                    tvWidget.setSymbol(tvSymbol, () => {
+                        tvWidget.setInterval(tvInterval);
+                        setTimeout(() => {
+                            chartPlaceholder.style.display = 'none';
+                        }, 2000);
+                    });
+                } catch (e) {
+                    initTradingView(symbol, interval);
+                }
+            } else {
+                initTradingView(symbol, interval);
+            }
+        }
+
+        // ============================================================
+        // SIGNAL GENERATOR
+        // ============================================================
+        function generateSignal(pair, tf) {
+            const seed = Date.now() + pair.charCodeAt(0) * 1000 + pair.charCodeAt(pair.length - 1);
+            const random = ((seed * 9301 + 49297) % 233280) / 233280;
+            
+            const isBuy = random > 0.45;
+            const accuracy = Math.floor(Math.random() * 15) + 80;
+            
+            const minutesMap = { '1m': 1, '5m': 5, '15m': 15, '30m': 30, '1h': 60 };
+            const minutes = minutesMap[tf] || 5;
+            
+            const time = new Date(Date.now() + minutes * 60000);
+            const timeStr = time.toLocaleTimeString(currentLang === 'ru' || currentLang === 'uk' || currentLang === 'kz' ? 'ru-RU' : 'en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit',
+                hour12: false 
+            });
+            
+            return { pair, tf, isBuy, accuracy, time: timeStr };
+        }
+
+        // ============================================================
+        // ANALYSIS ANIMATION
+        // ============================================================
+        function runAnalysis(callback) {
+            state.isAnalyzing = true;
+            getSignalBtn.disabled = true;
+            document.getElementById('btnText').textContent = t('btn_generating');
+            
+            analysisContainer.classList.add('active');
+            signalResult.classList.remove('active');
+            signalWaiting.style.display = 'none';
+            
+            progressBar.style.width = '0%';
+            [step1, step2, step3].forEach(el => {
+                el.classList.remove('visible', 'done');
+            });
+            
+            document.getElementById('step1').textContent = t('step1');
+            document.getElementById('step2').textContent = t('step2');
+            document.getElementById('step3').textContent = t('step3');
+            document.getElementById('analysisTitle').textContent = t('analysis_title');
+            
+            let progress = 0;
+            let stepIndex = 0;
+            const steps = [step1, step2, step3];
+            
+            const interval = setInterval(() => {
+                progress += 2;
+                progressBar.style.width = Math.min(progress, 100) + '%';
+                
+                if (progress >= 20 && stepIndex === 0) {
+                    steps[stepIndex].classList.add('visible');
+                    stepIndex++;
+                }
+                if (progress >= 50 && stepIndex === 1) {
+                    steps[stepIndex].classList.add('visible');
+                    stepIndex++;
+                }
+                if (progress >= 80 && stepIndex === 2) {
+                    steps[stepIndex].classList.add('visible');
+                    stepIndex++;
+                }
+                
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    setTimeout(() => {
+                        analysisContainer.style.opacity = '0';
+                        setTimeout(() => {
+                            analysisContainer.classList.remove('active');
+                            analysisContainer.style.opacity = '1';
+                            state.isAnalyzing = false;
+                            callback();
+                        }, 400);
+                    }, 300);
+                }
+            }, 40);
+        }
+
+        // ============================================================
+        // UPDATE SIGNAL DISPLAY
+        // ============================================================
+        function updateSignalDisplay() {
+            const timer = pairTimers[state.pair.id];
+            
+            if (timer.isTradeOpen && timer.signal) {
+                const isBuy = timer.signal.isBuy;
+                signalResult.classList.add('active');
+                signalWaiting.style.display = 'none';
+                analysisContainer.classList.remove('active');
+                
+                currentPair.innerHTML = `${state.pair.display} <small>${t('pair_type')}</small>`;
+                signalBadge.className = `signal-badge ${isBuy ? 'buy' : 'sell'}`;
+                signalBadge.textContent = isBuy ? t('signal_buy') : t('signal_sell');
+                signalDirection.textContent = isBuy ? '↗' : '↘';
+                signalDirection.style.transform = isBuy ? 'rotate(0deg)' : 'rotate(180deg)';
+                displayTF.textContent = state.tf;
+                displayAccuracy.textContent = timer.signal.accuracy + '%';
+                displayTime.textContent = timer.signal.time;
+
+                if (timer.timerInterval) {
+                    const mins = Math.floor(timer.timerSeconds / 60);
+                    const secs = timer.timerSeconds % 60;
+                    timerDisplay.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                }
+
+                getSignalBtn.disabled = true;
+                document.getElementById('btnText').textContent = t('btn_trading');
+            } else {
+                signalResult.classList.remove('active');
+                signalWaiting.style.display = 'flex';
+                analysisContainer.classList.remove('active');
+                getSignalBtn.disabled = false;
+                document.getElementById('btnText').textContent = t('btn_get');
+            }
+        }
+
+        // ============================================================
+        // TIMER
+        // ============================================================
+        function startTimerForPair(pair, seconds, callback) {
+            const timer = pairTimers[pair];
+            timer.timerSeconds = seconds;
+            timer.timerInterval = setInterval(() => {
+                timer.timerSeconds--;
+                if (timer.timerSeconds <= 0) {
+                    clearInterval(timer.timerInterval);
+                    timer.timerInterval = null;
+                    callback();
+                }
+                if (state.pair.id === pair) {
+                    updateSignalDisplay();
+                }
+                updateStats();
+            }, 1000);
+            updateStats();
+        }
+
+        // ============================================================
+        // STATS
+        // ============================================================
+        function updateStats() {
+            totalPairsEl.textContent = PAIRS.length;
+            
+            let activeCount = 0;
+            PAIRS.forEach(p => {
+                if (pairTimers[p.id].isTradeOpen) activeCount++;
+            });
+            activeTradesEl.textContent = activeCount;
+            signalsCountEl.textContent = totalSignals;
+        }
+
+        // ============================================================
+        // GET SIGNAL
+        // ============================================================
+        getSignalBtn.addEventListener('click', () => {
+            if (state.isAnalyzing) return;
+            
+            const pair = state.pair.id;
+            const timer = pairTimers[pair];
+
+            if (timer.isWaiting || timer.isTradeOpen) return;
+
+            runAnalysis(() => {
+                timer.isWaiting = true;
+                timer.isTradeOpen = true;
+                
+                const signal = generateSignal(pair, state.tf);
+                timer.signal = signal;
+                
+                totalSignals++;
+                updateStats();
+
+                const secondsMap = { '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600 };
+                const seconds = secondsMap[state.tf] || 300;
+
+                startTimerForPair(pair, seconds, () => {
+                    timer.isWaiting = false;
+                    timer.isTradeOpen = false;
+                    timer.signal = null;
+                    if (state.pair.id === pair) {
+                        updateSignalDisplay();
+                    }
+                    updateStats();
+                });
+
+                updateSignalDisplay();
+                updateStats();
+            });
+        });
+
+        // ============================================================
+        // TIMEFRAME
+        // ============================================================
+        document.querySelectorAll('.tf-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                document.querySelectorAll('.tf-btn').forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                state.tf = btn.dataset.tf;
+                pairTimers[state.pair.id].tf = state.tf;
+                displayTF.textContent = state.tf;
+                
+                if (tvWidget) {
+                    const tvInterval = convertTFtoTV(state.tf);
+                    tvWidget.setInterval(tvInterval);
+                }
+                
+                updateSignalDisplay();
+            });
+        });
+
+        // ============================================================
+        // CLOSE DROPDOWN ON OUTSIDE CLICK
+        // ============================================================
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.pair-selector-wrapper')) {
+                closeDropdown();
+            }
+        });
+
+        // ============================================================
+        // INIT
+        // ============================================================
+        function init() {
+            currentLang = 'en';
+            document.querySelectorAll('.lang-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.lang === 'en');
+            });
+            
+            state.pair = PAIRS[0];
+            pairTimers[state.pair.id].tf = '5m';
+            state.tf = '5m';
+            
+            const base = state.pair.display.split('/')[0];
+            selectedPairDisplay.textContent = state.pair.display;
+            pairIcon.textContent = base.substring(0, 3);
+            currentPair.innerHTML = `${state.pair.display} <small>Forex</small>`;
+            displayTF.textContent = state.tf;
+            
+            updateUI();
+            
+            renderPairOptions();
+            updateSignalDisplay();
+            updateStats();
+            
+            document.querySelectorAll('.tf-btn').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tf === state.tf);
+            });
+            
+            setTimeout(() => {
+                initTradingView(state.pair.id, state.tf);
+            }, 800);
+
+            const tg = window.Telegram?.WebApp;
+            if (tg) {
+                tg.expand();
+                tg.ready();
+                tg.setHeaderColor('#0a0e1a');
+                tg.setBackgroundColor('#0a0e1a');
+            }
+
+            console.log('✅ Premium Trade Signals App initialized');
+            console.log('📊 Total pairs:', PAIRS.length);
+            console.log('🌐 Language:', currentLang);
+        }
+
+        init();
+    </script>
+</body>
+</html>
